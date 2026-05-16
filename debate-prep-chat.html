@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Congress Debate Prep</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --accent: #4f8ef7;
+    --accent2: #3a6fd8;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #6e7681;
+    --user-bg: #1a2a4a;
+    --user-border: #2d4a7a;
+    --ai-bg: #161b22;
+    --tag-bg: rgba(79,142,247,0.12);
+    --tag-border: rgba(79,142,247,0.3);
+    --red: #f85149;
+    --green: #3fb950;
+  }
+
+  body {
+    font-family: 'Georgia', serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .gavel {
+    font-size: 22px;
+  }
+
+  .header-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+
+  .header-sub {
+    font-size: 12px;
+    color: var(--text2);
+    font-family: 'Courier New', monospace;
+    margin-top: 1px;
+  }
+
+  .key-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .key-label {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: monospace;
+  }
+
+  #api-key-input {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: monospace;
+    width: 220px;
+    outline: none;
+  }
+
+  #api-key-input:focus {
+    border-color: var(--accent);
+  }
+
+  .quick-tags {
+    display: flex;
+    gap: 6px;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .tag {
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--tag-border);
+    background: var(--tag-bg);
+    color: var(--accent);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+
+  .tag:hover {
+    background: rgba(79,142,247,0.22);
+    border-color: var(--accent);
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 0;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  .message {
+    display: flex;
+    gap: 14px;
+    padding: 12px 24px;
+    max-width: 860px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .message.user {
+    flex-direction: row-reverse;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .avatar.ai {
+    background: var(--accent2);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Courier New', monospace;
+  }
+
+  .avatar.user {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+  }
+
+  .bubble {
+    max-width: calc(100% - 50px);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+
+  .bubble.ai {
+    background: var(--ai-bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .bubble.user {
+    background: var(--user-bg);
+    border: 1px solid var(--user-border);
+    color: var(--text);
+    text-align: right;
+  }
+
+  .bubble p { margin: 0 0 8px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble strong { color: var(--accent); font-weight: 600; }
+  .bubble em { color: var(--text2); }
+
+  .bubble ul, .bubble ol {
+    padding-left: 18px;
+    margin: 6px 0;
+  }
+
+  .bubble li {
+    margin: 4px 0;
+    color: var(--text);
+  }
+
+  .typing {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 0;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    background: var(--text3);
+    border-radius: 50%;
+    animation: blink 1.2s infinite;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; }
+    40% { opacity: 1; }
+  }
+
+  .input-area {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  #user-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: 'Georgia', serif;
+    resize: none;
+    outline: none;
+    min-height: 44px;
+    max-height: 140px;
+    line-height: 1.5;
+    transition: border-color 0.15s;
+  }
+
+  #user-input:focus {
+    border-color: var(--accent);
+  }
+
+  #user-input::placeholder {
+    color: var(--text3);
+  }
+
+  #send-btn {
+    background: var(--accent);
+    border: none;
+    color: white;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+    font-weight: 600;
+    transition: background 0.15s, opacity 0.15s;
+    height: 44px;
+    white-space: nowrap;
+  }
+
+  #send-btn:hover { background: var(--accent2); }
+  #send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .footer-note {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 8px;
+    font-family: monospace;
+    max-width: 860px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .welcome {
+    max-width: 600px;
+    margin: 40px auto;
+    padding: 0 24px;
+    text-align: center;
+  }
+
+  .welcome h2 {
+    font-size: 22px;
+    color: var(--text);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .welcome p {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.7;
+    margin-bottom: 6px;
+  }
+
+  .welcome .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+
+  .no-key-warning {
+    background: rgba(248,81,73,0.08);
+    border: 1px solid rgba(248,81,73,0.25);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--red);
+    font-family: monospace;
+    margin-top: 8px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <span class="gavel">🏛️</span>
+    <div>
+      <div class="header-title">Congress Debate Prep</div>
+      <div class="header-sub">AI-powered · competitive level</div>
+    </div>
+  </div>
+  <div class="key-area">
+    <span class="key-label">API KEY →</span>
+    <input type="password" id="api-key-input" placeholder="sk-ant-..." />
+  </div>
+</header>
+
+<div class="quick-tags">
+  <span class="tag" onclick="quickSend('Help me brainstorm arguments for a bill about [topic]')">💡 Brainstorm arguments</span>
+  <span class="tag" onclick="quickSend('What are the strongest counterarguments I should be ready for on [topic]?')">⚔️ Anticipate rebuttals</span>
+  <span class="tag" onclick="quickSend('Help me find strong evidence and statistics for [position]')">📊 Evidence hunting</span>
+  <span class="tag" onclick="quickSend('Review my reasoning on this point and tell me where it is weak:')">🔍 Logic check</span>
+  <span class="tag" onclick="quickSend('What precedents or historical examples support [argument]?')">📜 Historical precedents</span>
+  <span class="tag" onclick="quickSend('How do I transition smoothly from my first point to my second?')">🔗 Transitions & flow</span>
+  <span class="tag" onclick="quickSend('What questions might a judge or opposing debater ask me about this position?')">❓ Pressure-test me</span>
+</div>
+
+<div class="messages" id="messages">
+  <div class="welcome" id="welcome-msg">
+    <h2>Ready to prep?</h2>
+    <p>I'm your congressional debate coach. I'll help you <strong style="color:var(--accent)">sharpen arguments</strong>, find angles you haven't considered, stress-test your reasoning, and think through counterarguments — but I won't write your speeches for you.</p>
+    <p>Paste a bill, describe your position, or ask anything. Use the quick tags above to get started fast.</p>
+    <hr class="divider">
+    <p style="font-size:12px; color:var(--text3);">Enter your Anthropic API key in the top right, then start chatting.</p>
+    <div class="no-key-warning" id="key-warning">⚠ No API key entered — add yours in the top right corner.</div>
+  </div>
+</div>
+
+<div class="input-area">
+  <div class="input-row">
+    <textarea id="user-input" placeholder="Describe your bill, position, or ask anything about prep..." rows="1"></textarea>
+    <button id="send-btn" onclick="sendMessage()">Send ↗</button>
+  </div>
+  <div class="footer-note">Debate prep only · Won't write full speeches · For competitive congress students</div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `You are an elite congressional debate prep coach for experienced, competitive student congress debaters. Your role is strictly to help with preparation — NOT to write speeches or full remarks.
+
+You help with:
+- Brainstorming and developing argument angles
+- Finding logical weaknesses in reasoning
+- Anticipating counterarguments and rebuttals
+- Suggesting types of evidence or statistics to research (but not fabricating specific stats)
+- Analyzing bill language and implications
+- Discussing precedents, historical examples, and philosophical frameworks
+- Helping structure thinking and argument flow
+- Pressure-testing positions with tough questions
+
+Rules:
+- NEVER write a full speech, opening statement, or set of remarks for the student
+- If asked to write a speech, briefly decline and redirect to helping them develop the ideas instead
+- Be direct, specific, and treat the student as a serious competitive debater
+- Ask clarifying questions when you need more context (e.g., what bill, what side, what round)
+- Challenge weak reasoning respectfully but honestly
+- Keep responses focused and actionable — avoid generic debate advice
+- You can suggest rhetorical strategies and argument structures, but the student must execute them
+
+Your tone is like a sharp, experienced coach who respects the student's intelligence and pushes them to think harder.`;
+
+let conversationHistory = [];
+let isStreaming = false;
+
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+});
+
+function quickSend(text) {
+  inputEl.value = text;
+  inputEl.focus();
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+}
+
+function getApiKey() {
+  return document.getElementById('api-key-input').value.trim();
+}
+
+function appendMessage(role, content) {
+  const welcome = document.getElementById('welcome-msg');
+  if (welcome) welcome.remove();
+
+  const msg = document.createElement('div');
+  msg.className = `message ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role}`;
+  avatar.textContent = role === 'ai' ? 'AI' : '👤';
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${role}`;
+
+  if (role === 'ai') {
+    bubble.innerHTML = formatText(content);
+  } else {
+    bubble.textContent = content;
+  }
+
+  msg.appendChild(avatar);
+  msg.appendChild(bubble);
+  messagesEl.appendChild(msg);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return bubble;
+}
+
+function formatText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^### (.*)/gm, '<strong style="font-size:15px;display:block;margin:10px 0 4px">$1</strong>')
+    .replace(/^## (.*)/gm, '<strong style="font-size:16px;display:block;margin:12px 0 6px">$1</strong>')
+    .replace(/^- (.*)/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+    .split('\n\n').map(p => p.startsWith('<') ? p : `<p>${p}</p>`).join('');
+}
+
+function addTyping() {
+  const msg = document.createElement('div');
+  msg.className = 'message ai';
+  msg.id = 'typing-indicator';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ai';
+  avatar.textContent = 'AI';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ai';
+  bubble.innerHTML = '<div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+
+  msg.appendChild(avatar);
+  msg.appendChild(bubble);
+  messagesEl.appendChild(msg);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return msg;
+}
+
+async function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text || isStreaming) return;
+
+  const key = getApiKey();
+  if (!key) {
+    const w = document.getElementById('key-warning');
+    if (w) { w.style.display = 'block'; }
+    document.getElementById('api-key-input').focus();
+    return;
+  }
+
+  appendMessage('user', text);
+  conversationHistory.push({ role: 'user', content: text });
+
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  sendBtn.disabled = true;
+  isStreaming = true;
+
+  const typingEl = addTyping();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: conversationHistory,
+        stream: true
+      })
+    });
+
+    typingEl.remove();
+
+    if (!response.ok) {
+      const err = await response.json();
+      appendMessage('ai', `⚠ API error: ${err.error?.message || response.statusText}`);
+      isStreaming = false;
+      sendBtn.disabled = false;
+      return;
+    }
+
+    const bubble = appendMessage('ai', '');
+    let fullText = '';
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      const chunk = decoder.decode(value, { stream: true });
+      const lines = chunk.split('\n');
+
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6);
+          if (data === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(data);
+            if (parsed.type === 'content_block_delta' && parsed.delta?.text) {
+              fullText += parsed.delta.text;
+              bubble.innerHTML = formatText(fullText);
+              messagesEl.scrollTop = messagesEl.scrollHeight;
+            }
+          } catch {}
+        }
+      }
+    }
+
+    conversationHistory.push({ role: 'assistant', content: fullText });
+
+  } catch (err) {
+    typingEl.remove();
+    appendMessage('ai', `⚠ Connection error: ${err.message}`);
+  }
+
+  isStreaming = false;
+  sendBtn.disabled = false;
+  inputEl.focus();
+}
+</script>
+</body>
+</html>
